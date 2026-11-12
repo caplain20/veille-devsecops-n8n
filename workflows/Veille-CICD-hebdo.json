@@ -1,0 +1,293 @@
+{
+  "name": "Veille-CICD-hebdo",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 7
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        -80,
+        80
+      ],
+      "id": "e1b19131-bf4f-4811-bf81-243b42bd47aa",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "url": "https://www.cert.ssi.gouv.fr/alerte/feed/",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1.2,
+      "position": [
+        224,
+        -48
+      ],
+      "id": "3f5f589e-3f39-415f-8bdb-939007512ec9",
+      "name": "Flux CERT-FR alertes"
+    },
+    {
+      "parameters": {
+        "url": "https://cert.ssi.gouv.fr/avis/feed/",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1.2,
+      "position": [
+        224,
+        256
+      ],
+      "id": "cf1434bb-0588-454c-bed8-fc703f8a5e4e",
+      "name": "Flux CERT-FR avis"
+    },
+    {
+      "parameters": {
+        "operation": "removeItemsSeenInPreviousExecutions",
+        "dedupeValue": "={{ $json.guid }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.removeDuplicates",
+      "typeVersion": 2,
+      "position": [
+        752,
+        80
+      ],
+      "id": "55d99114-e52b-4ad8-947a-b38992417cef",
+      "name": "Remove Duplicates"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        496,
+        80
+      ],
+      "id": "647b1f21-7ac5-4b96-9504-d09996a68682",
+      "name": "Merge"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "a9f2beed-52aa-4659-a7d8-888a646e9662",
+              "leftValue": "={{ new Date($json.isoDate).getTime() }}",
+              "rightValue": "={{ $now.minus({days: 8}).toMillis() }}",
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.4,
+      "position": [
+        976,
+        80
+      ],
+      "id": "b8bad3ed-0048-4e54-99ed-e53b2e13f02c",
+      "name": "Filtre date 8 jours"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "73ab0712-c6c9-4563-b74a-7c9d37f3916c",
+              "leftValue": "={{ $json.title }}",
+              "rightValue": "gitlab|github|jenkins|docker|kubernetes|terraform|ansible|keycloak|vpn|fortinet|sonicwall|palo alto|ivanti|openssh|vmware|xen|proxmox|apache|nginx|active directory|windows server|veeam|synology|qnap",
+              "operator": {
+                "type": "string",
+                "operation": "regex"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {
+          "ignoreCase": true
+        }
+      },
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.4,
+      "position": [
+        1200,
+        80
+      ],
+      "id": "d28eb5d5-c5b1-4a11-a676-3e58fdb4144d",
+      "name": "Filtre mots-clés"
+    },
+    {
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "destinationFieldName": "avis_retenus",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        1376,
+        80
+      ],
+      "id": "de46a4f6-b606-4b9b-9764-8145faae64fd",
+      "name": "Regrouper les avis retenus"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "b8dc7132-f6ef-4b26-83c4-56b4a44dd048",
+              "name": "digest",
+              "value": "=Veille CI/CD – digest du {{ $now.toFormat('dd/MM/yyyy') }}\n{{ $json.avis_retenus.length }} éléments retenus (CERT-FR)\n\n{{ $json.avis_retenus.map(a => '- [' + a.isoDate.slice(0,10) + '] ' + a.title + '\\n  ' + a.link).join('\\n') }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1552,
+        80
+      ],
+      "id": "283f35dc-531b-4c70-996e-10033555cc5f",
+      "name": "Fabriquer le digest"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Flux CERT-FR alertes",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Flux CERT-FR avis",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Flux CERT-FR avis": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Flux CERT-FR alertes": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "Remove Duplicates",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Remove Duplicates": {
+      "main": [
+        [
+          {
+            "node": "Filtre date 8 jours",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filtre date 8 jours": {
+      "main": [
+        [
+          {
+            "node": "Filtre mots-clés",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filtre mots-clés": {
+      "main": [
+        [
+          {
+            "node": "Regrouper les avis retenus",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Regrouper les avis retenus": {
+      "main": [
+        [
+          {
+            "node": "Fabriquer le digest",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true
+  },
+  "versionId": "6bf4e558-5d59-4cf0-bffb-e50106e5c0be",
+  "meta": {
+    "instanceId": "94dea0bbf3a24f824c04dbcb78f63e7f03ba7511ab4d62118a52c150b9286441"
+  },
+  "nodeGroups": [],
+  "id": "CZKPCAqGXwDy02PW",
+  "tags": []
+}
