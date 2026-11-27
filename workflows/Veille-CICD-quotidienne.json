@@ -1,0 +1,568 @@
+{
+  "name": "Veille-CICD-quotidienne",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 7
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        -208,
+        -224
+      ],
+      "id": "e1b19131-bf4f-4811-bf81-243b42bd47aa",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "url": "https://www.cert.ssi.gouv.fr/alerte/feed/",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1.2,
+      "position": [
+        224,
+        80
+      ],
+      "id": "3f5f589e-3f39-415f-8bdb-939007512ec9",
+      "name": "Flux CERT-FR alertes"
+    },
+    {
+      "parameters": {
+        "url": "https://cert.ssi.gouv.fr/avis/feed/",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1.2,
+      "position": [
+        224,
+        256
+      ],
+      "id": "cf1434bb-0588-454c-bed8-fc703f8a5e4e",
+      "name": "Flux CERT-FR avis"
+    },
+    {
+      "parameters": {
+        "operation": "removeItemsSeenInPreviousExecutions",
+        "dedupeValue": "={{ $json.link }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.removeDuplicates",
+      "typeVersion": 2,
+      "position": [
+        1088,
+        -208
+      ],
+      "id": "55d99114-e52b-4ad8-947a-b38992417cef",
+      "name": "Remove Duplicates"
+    },
+    {
+      "parameters": {
+        "numberInputs": 7
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        640,
+        -288
+      ],
+      "id": "647b1f21-7ac5-4b96-9504-d09996a68682",
+      "name": "Merge"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "a9f2beed-52aa-4659-a7d8-888a646e9662",
+              "leftValue": "={{ new Date($json.isoDate ?? $json.pubDate).getTime() }}",
+              "rightValue": "={{ $now.minus({days: 8}).toMillis() }}",
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.4,
+      "position": [
+        1312,
+        -208
+      ],
+      "id": "b8bad3ed-0048-4e54-99ed-e53b2e13f02c",
+      "name": "Filtre date 8 jours"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "73ab0712-c6c9-4563-b74a-7c9d37f3916c",
+              "leftValue": "={{ $json.title }}",
+              "rightValue": "gitlab|github|jenkins|docker|kubernetes|terraform|ansible|keycloak|vpn|fortinet|sonicwall|palo alto|ivanti|openssh|vmware|xen|proxmox|apache|nginx|active directory|windows server|veeam|synology|qnap|trivy|syft|cosign|checkov|gitleaks",
+              "operator": {
+                "type": "string",
+                "operation": "regex"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {
+          "ignoreCase": true
+        }
+      },
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.4,
+      "position": [
+        1504,
+        -208
+      ],
+      "id": "d28eb5d5-c5b1-4a11-a676-3e58fdb4144d",
+      "name": "Filtre mots-clés"
+    },
+    {
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "destinationFieldName": "avis_retenus",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        1712,
+        -208
+      ],
+      "id": "de46a4f6-b606-4b9b-9764-8145faae64fd",
+      "name": "Regrouper les avis retenus"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "b8dc7132-f6ef-4b26-83c4-56b4a44dd048",
+              "name": "digest",
+              "value": "=Veille CI/CD – digest du {{ $now.toFormat('dd/MM/yyyy') }}\n{{ $json.avis_retenus.length }} élément(s) retenu(s) – sources : CERT-FR et dépôts GitHub\n\n{{ $json.avis_retenus.map(a => '- [' + a.isoDate.slice(0,10) + '] ' + a.title + '\\n  ' + a.link).join('\\n') }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1904,
+        -208
+      ],
+      "id": "283f35dc-531b-4c70-996e-10033555cc5f",
+      "name": "Fabriquer le digest"
+    },
+    {
+      "parameters": {
+        "url": "https://github.com/aquasecurity/trivy/releases.atom",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1.2,
+      "position": [
+        224,
+        -80
+      ],
+      "id": "dc0d2642-a925-4382-8dfc-05c0551a0f5e",
+      "name": "Flux GitHub Trivy"
+    },
+    {
+      "parameters": {
+        "url": "https://github.com/anchore/syft/releases.atom",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1.2,
+      "position": [
+        224,
+        -224
+      ],
+      "id": "e87e2646-961a-4625-ac9e-3af13add9fe0",
+      "name": "Flux GitHub Syft"
+    },
+    {
+      "parameters": {
+        "url": "https://github.com/sigstore/cosign/releases.atom",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1.2,
+      "position": [
+        224,
+        -352
+      ],
+      "id": "e542e66f-ae3a-4565-b0c7-a92f73d4a2dd",
+      "name": "Flux GitHub Cosign"
+    },
+    {
+      "parameters": {
+        "url": "https://github.com/bridgecrewio/checkov/releases.atom",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1.2,
+      "position": [
+        224,
+        -480
+      ],
+      "id": "c1d6e61c-ab56-4f53-a60f-27b54b395c06",
+      "name": "Flux GitHub Checkov"
+    },
+    {
+      "parameters": {
+        "url": "https://github.com/gitleaks/gitleaks/releases.atom",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1.2,
+      "position": [
+        224,
+        -624
+      ],
+      "id": "2181bdfa-40f6-4e3f-8c6b-b7e9cb481da9",
+      "name": "Flux GitHub Gitleaks"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "c9ff1df6-16c5-441a-895b-012bff48f725",
+              "name": "=title",
+              "value": "={{ $json.link.includes('github.com') ? $json.link.split('/')[4] + ' ' + $json.title : $json.title }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        864,
+        -208
+      ],
+      "id": "46ff6c8d-8b62-459c-9cf2-49c90c5470e6",
+      "name": "Étiqueter l'outil"
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "value": "xNmNAadrFe9Z66rF",
+          "mode": "list",
+          "cachedResultName": "digests_veille",
+          "cachedResultUrl": "/projects/Sr6P8ZHC4o99sNRl/datatables/xNmNAadrFe9Z66rF"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "verifie": false,
+            "date": "={{ $now.toFormat('yyyy-MM-dd') }}",
+            "nb_avis": "={{ $('Regrouper les avis retenus').first().json.avis_retenus.length }}",
+            "digest": "={{ $json.digest }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "date",
+              "displayName": "date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "nb_avis",
+              "displayName": "nb_avis",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "digest",
+              "displayName": "digest",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "verifie",
+              "displayName": "verifie",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "boolean",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        2128,
+        -208
+      ],
+      "id": "d7713972-fa19-4e03-b3d0-cac4f7f343c9",
+      "name": "Archiver le digest"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Flux CERT-FR alertes",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Flux CERT-FR avis",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Flux GitHub Trivy",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Flux GitHub Syft",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Flux GitHub Cosign",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Flux GitHub Checkov",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Flux GitHub Gitleaks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Flux CERT-FR avis": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 6
+          }
+        ]
+      ]
+    },
+    "Flux CERT-FR alertes": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 5
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "Étiqueter l'outil",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Remove Duplicates": {
+      "main": [
+        [
+          {
+            "node": "Filtre date 8 jours",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filtre date 8 jours": {
+      "main": [
+        [
+          {
+            "node": "Filtre mots-clés",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filtre mots-clés": {
+      "main": [
+        [
+          {
+            "node": "Regrouper les avis retenus",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Regrouper les avis retenus": {
+      "main": [
+        [
+          {
+            "node": "Fabriquer le digest",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Flux GitHub Trivy": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 4
+          }
+        ]
+      ]
+    },
+    "Flux GitHub Syft": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 3
+          }
+        ]
+      ]
+    },
+    "Flux GitHub Cosign": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "Flux GitHub Checkov": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Flux GitHub Gitleaks": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Étiqueter l'outil": {
+      "main": [
+        [
+          {
+            "node": "Remove Duplicates",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fabriquer le digest": {
+      "main": [
+        [
+          {
+            "node": "Archiver le digest",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true,
+    "timeSavedMode": "fixed",
+    "errorWorkflow": "MWHmyaEfNKJSBPZx",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "versionId": "b7fe3ab1-6e47-4c7c-860b-94df086a3ea4",
+  "meta": {
+    "instanceId": "94dea0bbf3a24f824c04dbcb78f63e7f03ba7511ab4d62118a52c150b9286441"
+  },
+  "nodeGroups": [],
+  "id": "CZKPCAqGXwDy02PW",
+  "tags": []
+}

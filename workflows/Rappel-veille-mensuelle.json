@@ -1,0 +1,77 @@
+{
+  "name": "Rappel-veille-mensuelle",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "months"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        0
+      ],
+      "id": "96dbf953-b3be-42b3-9c80-e90a2eb4b335",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "bc5daf16-f7a1-4862-8df5-0d76ff065a39",
+              "name": "rappel",
+              "value": "=Rappel mensuel de veille manuelle – {{ $now.toFormat('MM/yyyy') }}\n\nAXE CONFORMITÉ\n- État de la transposition de NIS2 : https://www.senat.fr/rap/l24-393/l24-393-syn.pdf et https://monespacenis2.cyber.gouv.fr/statique/Plaquette_NIS2_2024.pdf\n- Actualités de la CNIL (RGPD) : https://www.cnil.fr/fr/actualites\n\nAXE DÉVELOPPEMENT DURABLE\n- Référentiel d'écoconception RGESN : https://www.arcep.fr/demarches-et-services/professionnels/referentiel-general-ecoconception-services-numeriques.html\n- ADEME (accès refusé aux outils automatiques, à consulter dans le navigateur) : https://www.ademe.fr\n\nÀ FAIRE : ouvrir chaque lien, noter la date de consultation et le constat dans le journal de veille (Annexe A, suite).",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        256,
+        0
+      ],
+      "id": "bfaf9d2d-4b1b-46a1-a5ab-3d65a6cff9a8",
+      "name": "Fabriquer le Rappel"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Fabriquer le Rappel",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true,
+    "timeSavedMode": "fixed",
+    "errorWorkflow": "MWHmyaEfNKJSBPZx",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "versionId": "4c765133-4dbd-4c6e-ab76-1b1610c57905",
+  "meta": {
+    "instanceId": "94dea0bbf3a24f824c04dbcb78f63e7f03ba7511ab4d62118a52c150b9286441"
+  },
+  "nodeGroups": [],
+  "id": "JUA4mo9IJS8X6UWS",
+  "tags": []
+}

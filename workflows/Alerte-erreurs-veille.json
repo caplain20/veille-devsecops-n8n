@@ -1,0 +1,67 @@
+{
+  "name": "Alerte-erreurs-veille",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        -192,
+        0
+      ],
+      "id": "9ad79421-b873-4041-99f6-fff294e67a88",
+      "name": "Error Trigger"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "7a5de73c-6452-449d-8bc3-5eaa03197256",
+              "name": "alerte",
+              "value": "=ALERTE n8n – échec du workflow « {{ $json.workflow.name }} »\nNœud en cause : {{ $json.execution?.lastNodeExecuted ?? 'déclencheur' }}\nErreur : {{ $json.execution?.error?.message ?? $json.trigger?.error?.message ?? 'inconnue' }}\nExécution : {{ $json.execution?.url ?? 'non disponible' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        48,
+        0
+      ],
+      "id": "7d86577b-bc55-42a3-a03d-4a9bf5be81a0",
+      "name": "Formater l'alerte"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Formater l'alerte",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true
+  },
+  "versionId": "2aec6de5-2567-4f98-9e8b-634c731fc0f5",
+  "meta": {
+    "instanceId": "94dea0bbf3a24f824c04dbcb78f63e7f03ba7511ab4d62118a52c150b9286441"
+  },
+  "nodeGroups": [],
+  "id": "MWHmyaEfNKJSBPZx",
+  "tags": []
+}
