@@ -349,6 +349,31 @@
       ],
       "id": "d7713972-fa19-4e03-b3d0-cac4f7f343c9",
       "name": "Archiver le digest"
+    },
+    {
+      "parameters": {
+        "fromEmail": "expediteur@example.invalid",
+        "toEmail": "destinataire@example.invalid",
+        "subject": "=Veille CI/CD – {{ $now.toFormat('dd/MM/yyyy') }} – {{ $('Regrouper les avis retenus').first().json.avis_retenus.length }} avis",
+        "emailFormat": "text",
+        "text": "={{ $('Fabriquer le digest').first().json.digest }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        2352,
+        -208
+      ],
+      "id": "e7cc8f8d-e714-4bd6-ab1b-a52c6de642d5",
+      "name": "Envoyer le digest par e-mail",
+      "webhookId": "6fa2d351-a595-4b80-aabe-e9ebd0c92216",
+      "credentials": {
+        "smtp": {
+          "id": "W1J1XLHZ2roS2sjY",
+          "name": "SMTP account"
+        }
+      }
     }
   ],
   "pinData": {},
@@ -547,6 +572,17 @@
           }
         ]
       ]
+    },
+    "Archiver le digest": {
+      "main": [
+        [
+          {
+            "node": "Envoyer le digest par e-mail",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "active": true,
@@ -558,8 +594,9 @@
     "errorWorkflow": "MWHmyaEfNKJSBPZx",
     "callerPolicy": "workflowsFromSameOwner"
   },
-  "versionId": "b7fe3ab1-6e47-4c7c-860b-94df086a3ea4",
+  "versionId": "c31586e5-d0ad-4f1b-985e-c90ca1f4b37e",
   "meta": {
+    "templateCredsSetupCompleted": true,
     "instanceId": "94dea0bbf3a24f824c04dbcb78f63e7f03ba7511ab4d62118a52c150b9286441"
   },
   "nodeGroups": [],
