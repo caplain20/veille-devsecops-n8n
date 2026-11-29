@@ -6,7 +6,8 @@
         "rule": {
           "interval": [
             {
-              "triggerAtHour": 7
+              "triggerAtHour": 10,
+              "triggerAtMinute": 10
             }
           ]
         }
@@ -344,7 +345,7 @@
       "type": "n8n-nodes-base.dataTable",
       "typeVersion": 1.1,
       "position": [
-        2128,
+        2512,
         -208
       ],
       "id": "d7713972-fa19-4e03-b3d0-cac4f7f343c9",
@@ -356,13 +357,13 @@
         "toEmail": "destinataire@example.invalid",
         "subject": "=Veille CI/CD – {{ $now.toFormat('dd/MM/yyyy') }} – {{ $('Regrouper les avis retenus').first().json.avis_retenus.length }} avis",
         "emailFormat": "text",
-        "text": "={{ $('Fabriquer le digest').first().json.digest }}",
+        "text": "={{ $('Assembler le digest final').first().json.digest }}",
         "options": {}
       },
       "type": "n8n-nodes-base.emailSend",
       "typeVersion": 2.1,
       "position": [
-        2352,
+        2736,
         -208
       ],
       "id": "e7cc8f8d-e714-4bd6-ab1b-a52c6de642d5",
@@ -374,6 +375,69 @@
           "name": "SMTP account"
         }
       }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Tu es un assistant de veille en cybersécurité. Voici le digest du jour :\n\n{{ $json.digest }}\n\nRègles strictes :\n- Le digest ne contient AUCUN identifiant CVE : n'écris jamais « CVE ».\n- Pour citer un avis, recopie exactement son numéro tel qu'il apparaît dans l'adresse (par exemple CERTFR-2026-AVI-1621).\n- N'écris pas qu'une vulnérabilité est exploitée, sauf si le mot « exploitée » figure dans le titre de l'avis.\n- N'ajoute aucune information absente du digest.\n\nRédige en français 3 à 5 phrases : les produits concernés par les avis du CERT-FR, les nouvelles versions d'outils, et les produits qu'une PME de transport utilisant VMware, Synology et un VPN devrait vérifier en priorité.",
+        "messages": {
+          "messageValues": []
+        },
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        2128,
+        -208
+      ],
+      "id": "6143deb5-1a46-41e5-9c1b-35cbfdb3b0ea",
+      "name": "Résumer le digest (IA locale)"
+    },
+    {
+      "parameters": {
+        "model": "llama3.2:3b",
+        "options": {
+          "temperature": 0.2
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOllama",
+      "typeVersion": 1,
+      "position": [
+        2128,
+        32
+      ],
+      "id": "07bd770a-0e43-4c40-a9e3-e1954cdcb333",
+      "name": "Ollama Chat Model",
+      "credentials": {
+        "ollamaApi": {
+          "id": "t6Esx3hqy5OSqsYa",
+          "name": "Ollama local"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "94f48c6a-eacd-4641-b1e8-466c9f3bf385",
+              "name": "digest",
+              "value": "={{ \"Résumé automatique (IA locale, à vérifier à la source) :\\n\" + $json.text + \"\\n\\n\" + $('Fabriquer le digest').item.json.digest }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        2384,
+        -416
+      ],
+      "id": "e2f2463b-f77f-40db-a1bd-b31ec9315f13",
+      "name": "Assembler le digest final"
     }
   ],
   "pinData": {},
@@ -566,7 +630,7 @@
       "main": [
         [
           {
-            "node": "Archiver le digest",
+            "node": "Résumer le digest (IA locale)",
             "type": "main",
             "index": 0
           }
@@ -583,6 +647,39 @@
           }
         ]
       ]
+    },
+    "Résumer le digest (IA locale)": {
+      "main": [
+        [
+          {
+            "node": "Assembler le digest final",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ollama Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Résumer le digest (IA locale)",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Assembler le digest final": {
+      "main": [
+        [
+          {
+            "node": "Archiver le digest",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "active": true,
@@ -594,7 +691,7 @@
     "errorWorkflow": "MWHmyaEfNKJSBPZx",
     "callerPolicy": "workflowsFromSameOwner"
   },
-  "versionId": "c31586e5-d0ad-4f1b-985e-c90ca1f4b37e",
+  "versionId": "a659652f-84da-4764-95a6-ff0e2b580bfd",
   "meta": {
     "templateCredsSetupCompleted": true,
     "instanceId": "94dea0bbf3a24f824c04dbcb78f63e7f03ba7511ab4d62118a52c150b9286441"
